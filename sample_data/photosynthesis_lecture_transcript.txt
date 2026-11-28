@@ -1,0 +1,26 @@
+[00:00:01] Good morning everyone, and welcome to today's biology lecture on photosynthesis.
+[00:00:08] [Music]
+[00:00:12] Photosynthesis is the process by which green plants use sunlight, water and carbon dioxide to make glucose and oxygen.
+[00:00:25] It happens mainly in the leaves, inside small organelles called chloroplasts.
+[00:00:40] Chlorophyll is the green pigment inside chloroplasts that absorbs light energy.
+[00:00:52] Chlorophyll absorbs mostly red and blue light and reflects green light, which is why leaves look green.
+[00:01:10] The overall equation is: carbon dioxide plus water, using light energy, gives glucose plus oxygen.
+[00:01:30] Photosynthesis has two main stages. The first stage is the light-dependent reactions.
+[00:01:45] The light-dependent reactions take place in the thylakoid membranes of the chloroplast.
+[00:02:00] In these reactions, light energy is used to split water molecules. This splitting of water is called photolysis.
+[00:02:20] Photolysis releases oxygen as a by-product, which is the oxygen that we breathe.
+[00:02:35] The light-dependent reactions also produce two energy carriers, called ATP and NADPH.
+[00:03:00] The second stage is the Calvin cycle, also known as the light-independent reactions.
+[00:03:15] The Calvin cycle takes place in the stroma, which is the fluid that surrounds the thylakoids.
+[00:03:30] The Calvin cycle uses ATP and NADPH to fix carbon dioxide into glucose.
+[00:03:50] Carbon fixation is the process of turning carbon dioxide from the air into organic molecules.
+[00:04:05] The enzyme that performs carbon fixation is called RuBisCO, and it is the most abundant protein on Earth.
+[00:04:30] For example, a sunflower converts carbon dioxide from the air into sugars that it stores in its seeds.
+[00:05:00] Now let's talk about limiting factors. A limiting factor is the condition that is in shortest supply and controls the rate of photosynthesis.
+[00:05:20] The three main limiting factors are light intensity, carbon dioxide concentration and temperature.
+[00:05:40] When light intensity increases, the rate of photosynthesis increases until another factor becomes limiting.
+[00:06:00] Because enzymes control the Calvin cycle, very high temperatures reduce the rate of photosynthesis.
+[00:06:20] Remember that photosynthesis and respiration are linked: respiration uses the glucose and oxygen that photosynthesis produces.
+[00:06:45] Farmers use this knowledge in greenhouses, where they add extra carbon dioxide and light to grow crops faster.
+[00:07:05] That's all for today. Next week we will look at cellular respiration in more detail.
+[00:07:12] [Applause]
