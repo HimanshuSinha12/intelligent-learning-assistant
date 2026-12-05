@@ -21,6 +21,8 @@ from agents.question_agent import InsufficientEvidence, QuestionAgent
 from config import Settings, get_settings
 from database.connection import Database
 from database.repositories import Repository
+from ingestion.educational_filter import check_educational_content
+from ingestion.models import NonEducationalContentError
 from ingestion.service import IngestionService, PreparedDocument
 from llm.provider import LLMProvider, get_llm
 from memory.progress_service import ProgressService
@@ -94,6 +96,7 @@ class Orchestrator:
 
         gen: Optional[LLMProvider] = get_llm(self.settings, "generation") if llm is _DEFAULT else llm  # type: ignore
         ev: Optional[LLMProvider] = get_llm(self.settings, "evaluation") if eval_llm is _DEFAULT else eval_llm  # type: ignore
+        self._gen_llm = gen
         self.notes_agent = NotesAgent(self.repo, self.settings, gen)
         self.question_agent = QuestionAgent(self.repo, self.settings, gen)
         self.evaluation_agent = EvaluationAgent(self.repo, self.settings, ev)
@@ -112,6 +115,14 @@ class Orchestrator:
             return IngestResult(existing["id"], True, chunks, prepared.warnings)
 
         doc = prepared.document
+        try:
+            check_educational_content(
+                doc, llm=self._gen_llm, settings=self.settings, repo=self.repo, user_id=user_id, task_id=state.task_id
+            )
+        except NonEducationalContentError as exc:
+            state.fail(f"rejected non-educational content ({exc.category})", exc)
+            raise
+
         content_id = self.repo.add_content(
             user_id, doc.source_type, doc.title, prepared.content_hash, doc.full_text, url=doc.url,
             upload_name=doc.upload_name, page_count=doc.page_count, metadata=doc.metadata,

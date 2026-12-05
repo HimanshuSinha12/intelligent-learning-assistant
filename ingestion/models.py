@@ -9,6 +9,15 @@ class IngestionError(ValueError):
     """User-facing ingestion problem (bad file, empty text, captions unavailable, ...)."""
 
 
+class NonEducationalContentError(IngestionError):
+    """Raised when uploaded/linked content is not genuine educational material."""
+
+    def __init__(self, reason: str, category: str = "non_educational"):
+        self.reason = reason
+        self.category = category
+        super().__init__(reason)
+
+
 @dataclass
 class Segment:
     """A piece of extracted text with its location in the source (page or transcript timestamp)."""
@@ -20,7 +29,7 @@ class Segment:
 
 @dataclass
 class ExtractedDocument:
-    source_type: str  # youtube | transcript | pdf | docx | text
+    source_type: str  # youtube | transcript | pdf | docx | text | video
     title: str
     segments: List[Segment]
     url: Optional[str] = None

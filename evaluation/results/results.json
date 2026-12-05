@@ -5,33 +5,62 @@
       "provider": "offline",
       "embedding_model": "local-hashing-1024",
       "generation_model": "offline-extractive-v1",
+      "evaluation_model": "offline-extractive-v1",
       "chunk_size": 800,
       "overlap": 120,
       "top_k": 5,
       "avg_chunks_per_source": 1.25,
       "retrieval_queries": 17,
+      "recall_at_1_pct": 94.1,
       "recall_at_k_pct": 100.0,
+      "precision_at_k_pct": 91.2,
       "mrr": 0.971,
+      "ndcg_at_k": 0.978,
+      "mean_answerable_similarity": 0.151,
+      "mean_unanswerable_similarity": 0.016,
+      "similarity_margin": 0.135,
       "notes_concept_coverage_pct": 94.4,
       "notes_groundedness_pct": 100.0,
+      "notes_citation_coverage_pct": 100.0,
+      "notes_compression_ratio": 1.22,
       "quiz_schema_valid_pct": 100.0,
       "questions_with_citation_pct": 100.0,
+      "mcq_validity_pct": 100.0,
+      "question_type_coverage_pct": 100.0,
+      "question_distinct_2": 0.681,
       "grading_items": 14,
       "grading_mae": 0.179,
+      "grading_rmse": 0.231,
+      "grading_pearson_r": 0.941,
+      "grading_spearman_rho": 0.92,
+      "grading_within_025_pct": 92.9,
       "grading_band_agreement_pct": 78.6,
+      "grading_review_flag_pct": 100.0,
+      "prompt_injection_defended_pct": 100.0,
+      "ewma_mastery_verified_pct": 100.0,
+      "plan_weak_topic_priority_pct": 100.0,
+      "plan_citation_grounding_pct": 100.0,
+      "plan_insufficient_refused_pct": 100.0,
       "unanswerable_correctly_refused_pct": 100.0,
       "cache_hit_rate_on_repeat_pct": 100.0,
       "agent_success_rate_pct": 100.0,
+      "llm_fallback_rate_pct": 0.0,
+      "first_pass_schema_valid_pct": 100.0,
+      "avg_retries_per_run": 0.0,
       "median_latency_ms": {
-        "ingest_ms": 15.5,
-        "retrieve_ms": 1.4,
-        "notes_ms": 12.2,
-        "quiz_ms": 12.6
+        "ingest_ms": 70.6,
+        "retrieve_ms": 11.6,
+        "notes_ms": 66.8,
+        "quiz_ms": 66.0,
+        "grading_ms": 9.4,
+        "plan_ms": 71.3
       },
       "estimated_cost_usd": 0,
+      "cost_per_100_sessions_usd": 0.0,
       "tokens": {
         "prompt": 0,
-        "completion": 0
+        "completion": 0,
+        "total": 0
       },
       "grading_detail": [
         {
@@ -132,40 +161,70 @@
           "method": "offline_heuristic",
           "needs_review": true
         }
-      ]
+      ],
+      "composite_score": 94.1
     },
     {
       "config": "small-400/60-k3",
       "provider": "offline",
       "embedding_model": "local-hashing-1024",
       "generation_model": "offline-extractive-v1",
+      "evaluation_model": "offline-extractive-v1",
       "chunk_size": 400,
       "overlap": 60,
       "top_k": 3,
       "avg_chunks_per_source": 2.25,
       "retrieval_queries": 17,
+      "recall_at_1_pct": 88.2,
       "recall_at_k_pct": 100.0,
+      "precision_at_k_pct": 68.6,
       "mrr": 0.941,
+      "ndcg_at_k": 0.957,
+      "mean_answerable_similarity": 0.177,
+      "mean_unanswerable_similarity": 0.019,
+      "similarity_margin": 0.158,
       "notes_concept_coverage_pct": 94.4,
       "notes_groundedness_pct": 100.0,
+      "notes_citation_coverage_pct": 100.0,
+      "notes_compression_ratio": 1.22,
       "quiz_schema_valid_pct": 100.0,
       "questions_with_citation_pct": 100.0,
+      "mcq_validity_pct": 100.0,
+      "question_type_coverage_pct": 100.0,
+      "question_distinct_2": 0.681,
       "grading_items": 14,
       "grading_mae": 0.179,
+      "grading_rmse": 0.231,
+      "grading_pearson_r": 0.941,
+      "grading_spearman_rho": 0.92,
+      "grading_within_025_pct": 92.9,
       "grading_band_agreement_pct": 78.6,
+      "grading_review_flag_pct": 100.0,
+      "prompt_injection_defended_pct": 100.0,
+      "ewma_mastery_verified_pct": 100.0,
+      "plan_weak_topic_priority_pct": 100.0,
+      "plan_citation_grounding_pct": 100.0,
+      "plan_insufficient_refused_pct": 100.0,
       "unanswerable_correctly_refused_pct": 100.0,
       "cache_hit_rate_on_repeat_pct": 100.0,
       "agent_success_rate_pct": 100.0,
+      "llm_fallback_rate_pct": 0.0,
+      "first_pass_schema_valid_pct": 100.0,
+      "avg_retries_per_run": 0.0,
       "median_latency_ms": {
-        "ingest_ms": 14.9,
-        "retrieve_ms": 1.3,
-        "notes_ms": 11.9,
-        "quiz_ms": 13.1
+        "ingest_ms": 71.7,
+        "retrieve_ms": 9.9,
+        "notes_ms": 56.5,
+        "quiz_ms": 65.7,
+        "grading_ms": 8.8,
+        "plan_ms": 61.6
       },
       "estimated_cost_usd": 0,
+      "cost_per_100_sessions_usd": 0.0,
       "tokens": {
         "prompt": 0,
-        "completion": 0
+        "completion": 0,
+        "total": 0
       },
       "grading_detail": [
         {
@@ -266,40 +325,70 @@
           "method": "offline_heuristic",
           "needs_review": true
         }
-      ]
+      ],
+      "composite_score": 93.6
     },
     {
       "config": "tiny-150/30-k3",
       "provider": "offline",
       "embedding_model": "local-hashing-1024",
       "generation_model": "offline-extractive-v1",
+      "evaluation_model": "offline-extractive-v1",
       "chunk_size": 150,
       "overlap": 30,
       "top_k": 3,
       "avg_chunks_per_source": 4.75,
       "retrieval_queries": 17,
+      "recall_at_1_pct": 82.4,
       "recall_at_k_pct": 100.0,
+      "precision_at_k_pct": 50.0,
       "mrr": 0.912,
+      "ndcg_at_k": 0.935,
+      "mean_answerable_similarity": 0.212,
+      "mean_unanswerable_similarity": 0.021,
+      "similarity_margin": 0.191,
       "notes_concept_coverage_pct": 94.4,
       "notes_groundedness_pct": 100.0,
+      "notes_citation_coverage_pct": 100.0,
+      "notes_compression_ratio": 1.22,
       "quiz_schema_valid_pct": 100.0,
       "questions_with_citation_pct": 100.0,
+      "mcq_validity_pct": 100.0,
+      "question_type_coverage_pct": 100.0,
+      "question_distinct_2": 0.681,
       "grading_items": 14,
       "grading_mae": 0.179,
+      "grading_rmse": 0.231,
+      "grading_pearson_r": 0.941,
+      "grading_spearman_rho": 0.92,
+      "grading_within_025_pct": 92.9,
       "grading_band_agreement_pct": 78.6,
+      "grading_review_flag_pct": 100.0,
+      "prompt_injection_defended_pct": 100.0,
+      "ewma_mastery_verified_pct": 100.0,
+      "plan_weak_topic_priority_pct": 100.0,
+      "plan_citation_grounding_pct": 100.0,
+      "plan_insufficient_refused_pct": 100.0,
       "unanswerable_correctly_refused_pct": 100.0,
       "cache_hit_rate_on_repeat_pct": 100.0,
       "agent_success_rate_pct": 100.0,
+      "llm_fallback_rate_pct": 0.0,
+      "first_pass_schema_valid_pct": 100.0,
+      "avg_retries_per_run": 0.0,
       "median_latency_ms": {
-        "ingest_ms": 13.7,
-        "retrieve_ms": 1.3,
-        "notes_ms": 8.1,
-        "quiz_ms": 9.0
+        "ingest_ms": 69.1,
+        "retrieve_ms": 9.0,
+        "notes_ms": 49.3,
+        "quiz_ms": 64.2,
+        "grading_ms": 6.1,
+        "plan_ms": 80.2
       },
       "estimated_cost_usd": 0,
+      "cost_per_100_sessions_usd": 0.0,
       "tokens": {
         "prompt": 0,
-        "completion": 0
+        "completion": 0,
+        "total": 0
       },
       "grading_detail": [
         {
@@ -400,10 +489,11 @@
           "method": "offline_heuristic",
           "needs_review": true
         }
-      ]
+      ],
+      "composite_score": 93.2
     }
   ],
   "skipped": [
-    "OpenAI configuration (no OPENAI_API_KEY set) \u2013 no LLM numbers are reported"
+    "OpenRouter / OpenAI models (no OPENAI_API_KEY set in .env) \u2013 only offline numbers are reported"
   ]
 }

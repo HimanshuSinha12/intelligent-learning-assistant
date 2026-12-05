@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from ingestion.models import IngestionError
+from ingestion.models import IngestionError, NonEducationalContentError
 from ingestion.service import PreparedDocument
 from ui import common
 
@@ -16,15 +16,32 @@ orch = common.get_orchestrator()
 uid = common.user_id()
 
 st.title("📥 Add Material")
-st.caption("Supported: PDF, DOCX, TXT/MD, SRT/VTT transcripts, pasted text, MP4 recordings, and YouTube videos (captions or authorized audio transcription).")
+st.caption("Supported (educational content only): PDF, DOCX, TXT/MD, SRT/VTT transcripts, pasted text, MP4 recordings, and YouTube videos (captions or authorized audio transcription).")
+
+
+@st.dialog("❌ Non-Educational Content Rejected")
+def show_non_educational_popup(reason: str, category: str) -> None:
+    st.error(reason)
+    st.markdown(f"**Detected category:** `{category.replace('_', ' ')}`")
+    st.info(
+        "Only **educational content** can be uploaded (lecture notes, textbooks, academic PDFs/DOCX, "
+        "study guides, technical tutorials, or educational YouTube/MP4 lectures). "
+        "Please upload genuine learning material and try again."
+    )
+    if st.button("Got it", type="primary", use_container_width=True):
+        st.rerun()
 
 
 def ingest(make_doc) -> None:
-    """Validate → extract → clean → chunk → embed, with friendly errors."""
+    """Validate → extract → clean → educational check → chunk → embed, with friendly errors."""
     try:
-        with st.spinner("Extracting or transcribing, chunking and indexing… Long videos may take a while."):
+        with st.spinner("Extracting, verifying educational content, chunking and indexing… Long videos may take a while."):
             prepared: PreparedDocument = make_doc()
             result = orch.ingest(uid, prepared)
+    except NonEducationalContentError as exc:
+        st.error(f"🚫 Upload rejected — only educational content is allowed: {exc.reason}")
+        show_non_educational_popup(exc.reason, exc.category)
+        return
     except IngestionError as exc:
         st.error(f"❌ {exc}")
         return
