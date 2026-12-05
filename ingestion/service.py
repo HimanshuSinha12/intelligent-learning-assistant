@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from ingestion.video_loader import load_video, load_youtube_audio
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -39,9 +40,17 @@ class IngestionService:
         return self._prepare(doc)
 
     def from_upload(self, filename: str, data: bytes, title: Optional[str] = None) -> PreparedDocument:
-        source_type = validate_upload(filename, len(data or b""), self.settings.max_upload_mb)
+        if filename.lower().endswith(".mp4"):
+            max_size_mb = self.settings.max_video_mb
+        elif filename.lower().endswith(".pdf"):
+            max_size_mb = self.settings.max_pdf_mb
+        else:
+            max_size_mb = self.settings.max_upload_mb
+        source_type = validate_upload(filename, len(data or b""), max_size_mb)
         title = validate_title(title, filename.rsplit(".", 1)[0])
-        if source_type == "pdf":
+        if source_type == "video":
+            doc = load_video(data, filename, title)
+        elif source_type == "pdf":
             doc = load_pdf(data, filename, title)
         elif source_type == "docx":
             doc = load_docx(data, filename, title)
@@ -49,8 +58,14 @@ class IngestionService:
             doc = load_text_file(data, filename, title)
         return self._prepare(doc)
 
-    def from_youtube(self, url: str, title: Optional[str] = None) -> PreparedDocument:
-        return self._prepare(load_youtube(url, validate_title(title, "") or None))
+    def from_youtube(self, url: str, title: Optional[str] = None, allow_audio: bool = False) -> PreparedDocument:
+        title = validate_title(title, "") or None
+        try:
+            return self._prepare(load_youtube(url, title))
+        except IngestionError:
+            if not allow_audio:
+                raise
+            return self._prepare(load_youtube_audio(url, title, self.settings.max_video_mb))
 
     # ---- shared cleaning + validation ---------------------------------------
     def _prepare(self, doc: ExtractedDocument) -> PreparedDocument:

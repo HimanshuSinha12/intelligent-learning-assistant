@@ -38,6 +38,8 @@ with st.expander("⚙️ Create a new quiz", expanded=not orch.repo.list_quizzes
                 st.session_state.pop("quiz_result", None)
                 if res.cached:
                     st.toast("Served from cache – no model call needed.", icon="⚡")
+                else:
+                    st.toast("Quiz generated successfully.", icon="✅")
             except InsufficientEvidence as exc:
                 st.warning(f"🔍 {exc} Try a different topic or leave the topic empty.")
 

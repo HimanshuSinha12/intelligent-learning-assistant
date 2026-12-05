@@ -190,11 +190,11 @@ def main() -> None:
     for cfg in CONFIGS:
         print(f"running {cfg['name']} (offline) ...", flush=True)
         results.append(run_config(cfg, data, "offline"))
-    if env.openai_api_key:
-        print("running baseline with OpenAI ...", flush=True)
-        results.append(run_config({**CONFIGS[0], "name": "baseline-800/120-k5"}, data, "openai"))
+    if env.resolved_llm_provider() != "offline":
+        print("running baseline with configured LLM ...", flush=True)
+        results.append(run_config({**CONFIGS[0], "name": "baseline-800/120-k5"}, data, env.resolved_llm_provider()))
     else:
-        skipped.append("OpenAI configuration (no OPENAI_API_KEY set) – no LLM numbers are reported")
+        skipped.append("Offline configuration (no LLM endpoint configured) – no LLM numbers are reported")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "results.json").write_text(json.dumps({"results": results, "skipped": skipped}, indent=2))
     report = write_report(results, skipped)

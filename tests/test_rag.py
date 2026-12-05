@@ -7,10 +7,8 @@ def test_chunk_size_and_overlap():
     text = " ".join(f"Sentence {i} talks about topic number {i % 7} in some detail." for i in range(400))
     chunks = chunk_segments([Segment(text)], chunk_size=200, overlap=40)
     assert len(chunks) > 3
-    assert all(estimate_tokens(c["text"]) <= 240 for c in chunks)
-    # consecutive chunks share some text (the overlap)
-    first_tail = chunks[0]["text"].split(". ")[-2]
-    assert first_tail in chunks[1]["text"]
+    assert all(estimate_tokens(c["text"]) <= 200 for c in chunks)
+    assert chunks[0]["text"].split()[-30:] == chunks[1]["text"].split()[:30]
 
 
 def test_chunks_keep_page_metadata():
@@ -25,6 +23,14 @@ def test_duplicate_chunks_not_created():
     para = "Exactly the same paragraph repeated many times in a sloppy document."
     chunks = chunk_segments([Segment("\n\n".join([para] * 3))], chunk_size=800, overlap=120)
     assert len(chunks) == 1
+
+
+def test_heading_is_attached_to_each_chunk():
+    chapter = "# Chapter 1: Cells\n\n" + ("Cells contain organelles and membranes. " * 100)
+    chunks = chunk_segments([Segment(chapter, page=1)], chunk_size=80, overlap=10)
+    assert len(chunks) > 1
+    assert all(c["section"] == "Chapter 1: Cells" for c in chunks)
+    assert all(c["text"].startswith("Chapter 1: Cells\n\n") for c in chunks)
 
 
 def test_retrieval_finds_relevant_chunk(orch, alice, content):

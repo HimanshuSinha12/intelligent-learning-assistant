@@ -5,6 +5,8 @@ import pytest
 from docx import Document
 from reportlab.pdfgen import canvas
 
+import ingestion.service as ingestion_service
+from config import get_settings
 from ingestion import youtube_transcript
 from ingestion.models import IngestionError
 from ingestion.text_cleaner import clean_transcript, neutralize_for_prompt
@@ -47,6 +49,23 @@ def test_unsupported_and_oversized_files_rejected(orch):
     big = b"a" * int(orch.settings.max_upload_mb * 1024 * 1024 + 10)
     with pytest.raises(IngestionError, match="limit"):
         orch.ingestion.from_upload("big.txt", big)
+
+
+def test_pdf_and_mp4_limits_are_configurable(monkeypatch):
+    observed_limits = {}
+
+    def capture_limit(filename, size_bytes, max_mb):
+        observed_limits[filename] = max_mb
+        raise IngestionError("stop after capturing limit")
+
+    monkeypatch.setattr(ingestion_service, "validate_upload", capture_limit)
+    service = ingestion_service.IngestionService(get_settings(max_pdf_mb=100, max_video_mb=1024))
+
+    for filename in ("large.pdf", "large.mp4"):
+        with pytest.raises(IngestionError, match="capturing limit"):
+            service.from_upload(filename, b"file")
+
+    assert observed_limits == {"large.pdf": 100, "large.mp4": 1024}
 
 
 def test_pdf_pages_are_kept_for_citations(orch):

@@ -46,6 +46,9 @@ class Settings:
     llm_provider: str = field(default_factory=lambda: _get("LLM_PROVIDER", "auto").lower())
     openai_api_key: str = field(default_factory=lambda: _get("OPENAI_API_KEY", ""))
     openai_base_url: str = field(default_factory=lambda: _get("OPENAI_BASE_URL", ""))
+    llm_api_key: str = field(default_factory=lambda: _get("LLM_API_KEY", ""))
+    llm_base_url: str = field(default_factory=lambda: _get("LLM_BASE_URL", ""))
+    llm_json_mode: bool = field(default_factory=lambda: _get("LLM_JSON_MODE", "true").lower() == "true")
     generation_model: str = field(default_factory=lambda: _get("GENERATION_MODEL", "gpt-4o-mini"))
     evaluation_model: str = field(default_factory=lambda: _get("EVALUATION_MODEL", "gpt-4o-mini"))
     temperature: float = field(default_factory=lambda: float(_get("LLM_TEMPERATURE", "0.2")))
@@ -60,14 +63,16 @@ class Settings:
     local_embedding_dim: int = field(default_factory=lambda: int(_get("LOCAL_EMBEDDING_DIM", "1024")))
 
     # --- RAG ---
-    chunk_size_tokens: int = field(default_factory=lambda: int(_get("CHUNK_SIZE_TOKENS", "800")))
+    chunk_size_tokens: int = field(default_factory=lambda: int(_get("CHUNK_SIZE_TOKENS", "5000")))
     chunk_overlap_tokens: int = field(default_factory=lambda: int(_get("CHUNK_OVERLAP_TOKENS", "120")))
     top_k: int = field(default_factory=lambda: int(_get("TOP_K", "5")))
     min_similarity: float = field(default_factory=lambda: float(_get("MIN_SIMILARITY", "0.05")))
     max_context_chars: int = field(default_factory=lambda: int(_get("MAX_CONTEXT_CHARS", "16000")))
 
     # --- Ingestion limits ---
+    max_pdf_mb: float = field(default_factory=lambda: float(_get("MAX_PDF_MB", "100")))
     max_upload_mb: float = field(default_factory=lambda: float(_get("MAX_UPLOAD_MB", "10")))
+    max_video_mb: float = field(default_factory=lambda: float(_get("MAX_VIDEO_MB", "1024")))
     min_text_chars: int = field(default_factory=lambda: int(_get("MIN_TEXT_CHARS", "200")))
     max_text_chars: int = field(default_factory=lambda: int(_get("MAX_TEXT_CHARS", "500000")))
 
@@ -88,7 +93,7 @@ class Settings:
     def resolved_llm_provider(self) -> str:
         """'openai' when a key is available (or explicitly requested), otherwise 'offline'."""
         if self.llm_provider == "auto":
-            return "openai" if self.openai_api_key else "offline"
+            return "compatible" if self.llm_base_url else ("openai" if self.openai_api_key else "offline")
         return self.llm_provider
 
     def resolved_embedding_provider(self) -> str:
@@ -107,9 +112,13 @@ class Settings:
             "LLM provider": self.resolved_llm_provider(),
             "Generation model": self.generation_model if self.resolved_llm_provider() != "offline" else "offline-extractive (demo mode)",
             "Evaluation model": self.evaluation_model if self.resolved_llm_provider() != "offline" else "offline-heuristic (demo mode)",
+            "LLM API key configured": "yes" if (self.llm_api_key or (self.resolved_llm_provider() == "openai" and self.openai_api_key)) else "no",
             "OpenAI API key configured": "yes" if self.openai_api_key else "no",
             "Embedding provider": self.resolved_embedding_provider(),
             "Embedding model": self.active_embedding_model(),
+            "PDF upload limit (MB)": self.max_pdf_mb,
+            "MP4 upload limit (MB)": self.max_video_mb,
+            "Other file upload limit (MB)": self.max_upload_mb,
             "Chunk size / overlap (tokens)": f"{self.chunk_size_tokens} / {self.chunk_overlap_tokens}",
             "Top-k": self.top_k,
             "Daily budget (USD)": self.daily_budget_usd,

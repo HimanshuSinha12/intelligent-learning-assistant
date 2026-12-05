@@ -47,3 +47,17 @@ def test_every_page_renders_with_data(signed_in, page):
     if page != "app.py":
         at.switch_page(page).run()  # navigate inside st.navigation, like clicking the sidebar
     assert not at.exception, at.exception
+
+
+def test_notes_page_has_no_depth_selector(signed_in):
+    from pathlib import Path
+
+    app_path = Path(__file__).resolve().parents[1] / "app.py"
+    at = AppTest.from_file(app_path, default_timeout=60)
+    at.session_state["user"] = signed_in
+    at.run()
+    at.switch_page("pages/2_My_Notes.py").run()
+    assert not at.exception, at.exception
+    assert all(widget.label != "Depth" for widget in at.selectbox)
+
+

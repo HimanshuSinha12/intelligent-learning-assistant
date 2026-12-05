@@ -7,7 +7,7 @@ from typing import Optional
 
 from ingestion.models import IngestionError
 
-ALLOWED_EXTENSIONS = {".pdf": "pdf", ".docx": "docx", ".txt": "text", ".md": "text", ".srt": "transcript", ".vtt": "transcript"}
+ALLOWED_EXTENSIONS = {".mp4": "video", ".pdf": "pdf", ".docx": "docx", ".txt": "text", ".md": "text", ".srt": "transcript", ".vtt": "transcript"}
 
 _YT_PATTERNS = [
     r"^(?:https?://)?(?:www\.|m\.)?youtube\.com/watch\?(?:.*&)?v=([A-Za-z0-9_-]{11})",

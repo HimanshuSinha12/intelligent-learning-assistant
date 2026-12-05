@@ -48,8 +48,15 @@ class OpenAIProvider:
         self.model = model
         self.settings = settings
         # Retries are handled (and bounded) by the agent, so the SDK must not retry on its own.
+        compatible = settings.resolved_llm_provider() in ("compatible", "local")
+        base_url = settings.llm_base_url if compatible else (settings.llm_base_url or settings.openai_base_url)
+        key = settings.llm_api_key if compatible else (settings.llm_api_key or settings.openai_api_key)
+        if compatible and not base_url:
+            raise ValueError("Set LLM_BASE_URL for the compatible provider.")
+        if not compatible and not key:
+            raise ValueError("Set LLM_API_KEY or OPENAI_API_KEY.")
         self._client = openai.OpenAI(
-            api_key=settings.openai_api_key, base_url=settings.openai_base_url or None,
+            api_key=key or "no-key-required", base_url=base_url or None,
             timeout=settings.llm_timeout_seconds, max_retries=0,
         )
 
@@ -58,10 +65,11 @@ class OpenAIProvider:
         kwargs = dict(
             model=self.model,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-            response_format={"type": "json_object"},
             temperature=self.settings.temperature,
             max_tokens=max_tokens,
         )
+        if self.settings.llm_json_mode:
+            kwargs["response_format"] = {"type": "json_object"}
         try:
             try:
                 response = self._client.chat.completions.create(**kwargs)
@@ -80,6 +88,8 @@ class OpenAIProvider:
         except oa.APIError as exc:
             raise ProviderError("api", f"Provider error: {type(exc).__name__}") from exc
 
+        if not response.choices:
+            raise ProviderError("api", "Provider returned no choices.")
         usage = response.usage
         prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0
         completion_tokens = getattr(usage, "completion_tokens", 0) or 0
@@ -92,9 +102,7 @@ def get_llm(settings: Settings, purpose: str = "generation") -> Optional[LLMProv
     provider = settings.resolved_llm_provider()
     if provider == "offline":
         return None
-    if provider == "openai":
-        if not settings.openai_api_key:
-            return None
+    if provider in ("openai", "compatible", "local"):
         model = settings.evaluation_model if purpose == "evaluation" else settings.generation_model
         return OpenAIProvider(settings, model)
-    raise ValueError(f"Unknown LLM_PROVIDER '{provider}'. Use auto, openai or offline.")
+    raise ValueError(f"Unknown LLM_PROVIDER '{provider}'. Use auto, openai, compatible, local or offline.")

@@ -16,13 +16,13 @@ orch = common.get_orchestrator()
 uid = common.user_id()
 
 st.title("📥 Add Material")
-st.caption("Supported: PDF, DOCX, TXT/MD, SRT/VTT transcripts, pasted text, and YouTube videos that have captions.")
+st.caption("Supported: PDF, DOCX, TXT/MD, SRT/VTT transcripts, pasted text, MP4 recordings, and YouTube videos (captions or authorized audio transcription).")
 
 
 def ingest(make_doc) -> None:
     """Validate → extract → clean → chunk → embed, with friendly errors."""
     try:
-        with st.spinner("Extracting, chunking and indexing…"):
+        with st.spinner("Extracting or transcribing, chunking and indexing… Long videos may take a while."):
             prepared: PreparedDocument = make_doc()
             result = orch.ingest(uid, prepared)
     except IngestionError as exc:
@@ -46,7 +46,7 @@ upload_tab, paste_tab, yt_tab, sample_tab = st.tabs(["📄 Upload file", "✍️
 
 with upload_tab:
     with st.form("upload"):
-        file = st.file_uploader("Choose a file", type=["pdf", "docx", "txt", "md", "srt", "vtt"])
+        file = st.file_uploader("Choose a file", type=["pdf", "docx", "txt", "md", "srt", "vtt", "mp4"])
         title = st.text_input("Title (optional)")
         if st.form_submit_button("Add file", type="primary") and file is not None:
             ingest(lambda: orch.ingestion.from_upload(file.name, file.getvalue(), title))
@@ -60,13 +60,13 @@ with paste_tab:
             ingest(lambda: orch.ingestion.from_text(text, title, is_transcript))
 
 with yt_tab:
-    st.markdown("Captions are fetched through the public transcript interface only. If a video has no captions "
-                "(or they are disabled), paste or upload the transcript instead.")
+    st.markdown("Existing captions are preferred. If unavailable, authorized audio can be downloaded and transcribed locally.")
     with st.form("yt"):
         url = st.text_input("YouTube URL", placeholder="https://www.youtube.com/watch?v=…")
         title = st.text_input("Title (optional)", key="yt_title")
-        if st.form_submit_button("Import captions", type="primary"):
-            ingest(lambda: orch.ingestion.from_youtube(url, title))
+        allow_audio = st.checkbox("I have permission to download and transcribe this video if captions are unavailable.")
+        if st.form_submit_button("Import video", type="primary"):
+            ingest(lambda: orch.ingestion.from_youtube(url, title, allow_audio=allow_audio))
 
 with sample_tab:
     st.markdown("Original sample material shipped with the project – handy for a live demo.")

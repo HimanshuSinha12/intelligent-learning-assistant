@@ -15,10 +15,10 @@ if content is None:
     st.stop()
 
 with st.form("notes_form"):
-    c1, c2, c3 = st.columns([3, 1, 1])
+    c1, c2 = st.columns([3, 1])
     topic = c1.text_input("Topic (optional – leave empty for the whole document)", placeholder="e.g. Calvin cycle")
-    depth = c2.selectbox("Depth", ["brief", "standard", "detailed"], index=1)
-    beginner = c3.checkbox("Beginner friendly", value=True)
+    beginner = c2.checkbox("Beginner friendly", value=True)
+    depth = "brief"
     b1, b2 = st.columns(2)
     generate = b1.form_submit_button("✨ Generate notes", type="primary", use_container_width=True)
     regenerate = b2.form_submit_button("🔄 Regenerate (ignore cache)", use_container_width=True)
@@ -29,6 +29,8 @@ if generate or regenerate:
     st.session_state["open_note"] = result.note_id
     if result.cached:
         st.toast("Served from cache – no model call needed.", icon="⚡")
+    else:
+        st.toast("Notes generated successfully.", icon="✅")
 
 history = orch.repo.list_notes(uid, content["id"])
 if not history:
