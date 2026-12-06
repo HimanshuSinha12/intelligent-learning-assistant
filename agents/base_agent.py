@@ -1,14 +1,7 @@
 """Common machinery for all four agents.
 
-`BaseAgent.run()` is where the reliability and cost controls live:
-
-1. Skip the LLM when there is no evidence or no provider (offline demo mode).
-2. Refuse to call the LLM once the daily budget is spent.
-3. Call the model, parse JSON and validate it against the agent's Pydantic schema.
-4. On malformed output, retry with the validation error as feedback (bounded).
-5. On timeout / rate limit, back off and retry (bounded).
-6. If every attempt fails, fall back to the deterministic offline implementation.
-7. Log the run (status, latency, tokens, estimated cost, retries, error category).
+BaseAgent.run() manages validation, bounded retries, cost tracking,
+offline fallback and execution logging.
 """
 from __future__ import annotations
 
@@ -34,7 +27,7 @@ OFFLINE_MODEL = "offline-extractive-v1"
 
 
 def format_chunks(chunks: List[RetrievedChunk]) -> str:
-    """Wrap each chunk in delimiters so the model can tell data from instructions."""
+    """Wrap each chunk in delimiters to distinguish data from instructions."""
     blocks = []
     for c in chunks:
         attrs = f'id="{c.chunk_id}"'
@@ -47,7 +40,7 @@ def format_chunks(chunks: List[RetrievedChunk]) -> str:
 
 
 def extract_json(text: str) -> Any:
-    """Parse a JSON object from a model reply, tolerating ```json fences or stray prose."""
+    """Parse a JSON object, tolerating JSON fences or stray prose."""
     text = text.strip()
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
     start, end = text.find("{"), text.rfind("}")
@@ -57,7 +50,7 @@ def extract_json(text: str) -> Any:
 
 
 def coerce_refs(obj: Any) -> Any:
-    """Accept `source_references: [3, 4]` as well as `[{"chunk_id": 3}]` from the model."""
+    """Accept numeric source references as well as chunk_id objects."""
     if isinstance(obj, dict):
         out = {}
         for key, value in obj.items():
@@ -72,11 +65,7 @@ def coerce_refs(obj: Any) -> Any:
 
 
 def resolve_refs(refs: List[SourceReference], chunks: List[RetrievedChunk]) -> List[SourceReference]:
-    """Keep only references to chunks that were actually retrieved, and fill in real metadata.
-
-    This is what makes fabricated citations impossible: page numbers and quotes always
-    come from the database, never from the model.
-    """
+    """Keep retrieved chunk IDs only and fill in actual source metadata."""
     by_id = {c.chunk_id: c for c in chunks}
     out, seen = [], set()
     for ref in refs:
@@ -110,10 +99,10 @@ class BaseAgent(Generic[InT, OutT]):
         return out
 
     def skip_llm(self, inp: InT) -> bool:
-        """Return True when the LLM is not needed (e.g. no evidence, deterministic case)."""
+        """Return True when the LLM is not needed."""
         return False
 
-    # ---- shared helpers ------------------------------------------------------
+    # ---- shared helpers ----------------------------------------------------
     @property
     def prompt_version(self) -> str:
         return prompt_version(self.prompt_file) + "-" + prompt_version("guardrails.md")[:4]
@@ -125,11 +114,8 @@ class BaseAgent(Generic[InT, OutT]):
     def system_prompt(self) -> str:
         return (PROMPTS_DIR / "guardrails.md").read_text() + "\n\n" + (PROMPTS_DIR / self.prompt_file).read_text()
 
-    # ---- main entry point ----------------------------------------------------
-    @mlflow.trace(
-    name="agent_execution",
-    span_type="AGENT"
-    )
+    # ---- main entry point --------------------------------------------------
+    @mlflow.trace(name="agent_execution", span_type="AGENT")
     def run(self, inp: InT, user_id: Optional[int] = None, task_id: Optional[str] = None) -> OutT:
         task_id = task_id or uuid.uuid4().hex[:12]
         started = time.perf_counter()
@@ -166,15 +152,12 @@ class BaseAgent(Generic[InT, OutT]):
         )
         return out
 
-    
-    @mlflow.trace(
-    name="agent_llm_execution",
-    span_type="CHAIN"
-    )
+    @mlflow.trace(name="agent_llm_execution", span_type="CHAIN")
     def _call_llm(self, inp: InT, stats: dict) -> Tuple[Optional[OutT], Optional[str], Optional[bool]]:
         assert self.llm is not None
         system, user = self.system_prompt(), self.build_user_message(inp)
         feedback, error_category, schema_valid = "", None, None
+
         for attempt in range(self.settings.llm_max_retries + 1):
             stats["retry_count"] = attempt
             try:
@@ -184,16 +167,53 @@ class BaseAgent(Generic[InT, OutT]):
                 stats["cost_usd"] += result.cost_usd
                 data = coerce_refs(extract_json(result.text))
                 out = self.postprocess(self.output_model.model_validate(data), inp)  # type: ignore[arg-type]
-                return out, error_category, True
+                return out, None, True
+
             except (json.JSONDecodeError, ValidationError, ValueError) as exc:
-                error_category, schema_valid = "schema_validation", False
-                feedback = (
-                    "\n\nYour previous reply was rejected by the validator: "
-                    f"{str(exc)[:400]}\nReply again with one valid JSON object only."
+                error_category = "schema_validation"
+                schema_valid = False
+
+                print(
+                    f"[SCHEMA VALIDATION FAILED] "
+                    f"Agent: {self.__class__.__name__} | "
+                    f"Attempt: {attempt + 1} | "
+                    f"Error Type: {type(exc).__name__} | "
+                    f"Error: {str(exc)}",
+                    flush=True,
                 )
+
+                feedback = (
+                    "\n\nYour previous response failed validation.\n"
+                    f"Validation error: {str(exc)[:1000]}\n"
+                    "Correct all reported validation errors.\n"
+                    "Include every required field.\n"
+                    "Populate all conditionally required fields and arrays.\n"
+                    "Return the complete corrected JSON object, not just the corrected fields.\n"
+                    "Return valid JSON only."
+                )
+
+                if self.name == "notes_agent":
+                    feedback += (
+                        "\nAlways include a non-empty summary.\n"
+                        "Always include the sections array.\n"
+                        "If evidence_status is supported or partial, "
+                        "sections must contain at least one complete section.\n"
+                        "Only use empty sections when the source evidence is genuinely insufficient."
+                    )
+
             except ProviderError as exc:
                 error_category = exc.category
+                print(
+                    f"[LLM API FAILED] "
+                    f"Agent: {self.__class__.__name__} | "
+                    f"Attempt: {attempt + 1} | "
+                    f"Error Type: {type(exc).__name__} | "
+                    f"Error: {str(exc)}",
+                    flush=True,
+                )
                 if exc.category not in ("timeout", "rate_limit"):
-                    break  # auth / API errors will not fix themselves
-                time.sleep(min(self.settings.retry_backoff_seconds * (2 ** attempt), 8))
+                    break
+                if attempt < self.settings.llm_max_retries:
+                    time.sleep(min(self.settings.retry_backoff_seconds * (2 ** attempt), 8))
+
         return None, error_category, schema_valid

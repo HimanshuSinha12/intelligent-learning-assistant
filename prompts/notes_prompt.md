@@ -32,3 +32,33 @@ Adapt the language to the requested beginner-friendly setting.
 - Use Markdown inside JSON string values.
 - Follow the required output schema exactly.
 - Return valid JSON only, without surrounding code fences.
+
+
+## MANDATORY OUTPUT REQUIREMENTS:
+
+- Return exactly one valid JSON object.
+- The fields "title" and "summary" are mandatory.
+- The "summary" field must contain a non-empty string
+  summarizing the source material in 2-4 sentences.
+- Include "summary" immediately after "title".
+- Do not omit any of the specified JSON keys.
+- Use empty arrays for optional collections when necessary.
+- Before returning the response, verify that all required
+  fields are present.
+- Return JSON only, without markdown or surrounding text.
+
+
+## MANDATORY VALIDATION RULES:
+
+- Always include a non-empty "summary".
+- Always include the "sections" array.
+- If evidence_status is "supported" or "partial",
+  sections MUST contain at least one complete section.
+- Each section must contain heading, bullets,
+  explanation and source_references.
+- Only return empty sections if the source evidence
+  is genuinely insufficient.
+- Prioritize summary and sections over optional content.
+- Before returning, verify that all mandatory fields
+  are present and populated.
+- Return the complete JSON object only.
