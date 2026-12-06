@@ -16,6 +16,7 @@ import json
 import re
 import time
 import uuid
+import mlflow
 from typing import Any, Generic, List, Optional, Tuple, Type, TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -125,6 +126,10 @@ class BaseAgent(Generic[InT, OutT]):
         return (PROMPTS_DIR / "guardrails.md").read_text() + "\n\n" + (PROMPTS_DIR / self.prompt_file).read_text()
 
     # ---- main entry point ----------------------------------------------------
+    @mlflow.trace(
+    name="agent_execution",
+    span_type="AGENT"
+    )
     def run(self, inp: InT, user_id: Optional[int] = None, task_id: Optional[str] = None) -> OutT:
         task_id = task_id or uuid.uuid4().hex[:12]
         started = time.perf_counter()
@@ -161,6 +166,11 @@ class BaseAgent(Generic[InT, OutT]):
         )
         return out
 
+    
+    @mlflow.trace(
+    name="agent_llm_execution",
+    span_type="CHAIN"
+    )
     def _call_llm(self, inp: InT, stats: dict) -> Tuple[Optional[OutT], Optional[str], Optional[bool]]:
         assert self.llm is not None
         system, user = self.system_prompt(), self.build_user_message(inp)

@@ -92,7 +92,7 @@ def _section_groups(
         yield section, page, blocks
 
 
-def chunk_segments(segments: Sequence[Segment], chunk_size: int = 800, overlap: int = 120) -> List[dict]:
+def _chunk_by_structure(segments: Sequence[Segment], chunk_size: int = 800, overlap: int = 120) -> List[dict]:
     """Return chunk dicts with text, page range, section header, token count and hash."""
     if chunk_size < 1 or overlap < 0 or overlap >= chunk_size:
         raise ValueError("chunk_size must be positive and overlap must be between zero and chunk_size - 1.")
@@ -130,3 +130,144 @@ def chunk_segments(segments: Sequence[Segment], chunk_size: int = 800, overlap: 
                 )
 
     return chunks
+
+def recursive_split(
+    text: str,
+    chunk_size: int
+) -> List[str]:
+
+    text = text.strip()
+
+    if not text:
+        return []
+
+    if estimate_tokens(text) <= chunk_size:
+        return [text]
+
+    separators = [
+        "\n\n",
+        "\n",
+        ". ",
+        " "
+    ]
+
+    for separator in separators:
+
+        parts = text.split(separator)
+
+        if len(parts) <= 1:
+            continue
+
+        middle = len(parts) // 2
+
+        left = separator.join(parts[:middle])
+        right = separator.join(parts[middle:])
+
+        return (
+            recursive_split(left, chunk_size)
+            + recursive_split(right, chunk_size)
+        )
+
+    # Existing estimator treats an unbroken word
+    # as one token, so this is a defensive fallback.
+    return [text]
+
+
+def chunk_pdf_pages(
+    segments: Sequence[Segment],
+    chunk_size: int = 800
+) -> List[dict]:
+
+    pages = {}
+
+    for segment in segments:
+
+        pages.setdefault(
+            segment.page, []
+        ).append(segment)
+
+    chunks = []
+
+    for page, page_segments in pages.items():
+
+        page_text = "\n\n".join(
+            s.text for s in page_segments
+            if s.text.strip()
+        )
+
+        if not page_text.strip():
+            continue
+
+        section = next(
+            (
+                s.section for s in page_segments
+                if s.section
+            ),
+            None
+        )
+
+        if not section:
+            section = next(
+                (
+                    line.strip()
+                    for line in page_text.splitlines()
+                    if is_heading(line)
+                ),
+                None
+            )
+
+        page_chunks = recursive_split(
+            page_text,
+            chunk_size
+        )
+
+        for text in page_chunks:
+
+            digest = hashlib.sha256(
+                " ".join(
+                    text.lower().split()
+                ).encode()
+            ).hexdigest()[:16]
+
+            chunks.append({
+                "chunk_index": len(chunks),
+                "text": text,
+                "page_start": page,
+                "page_end": page,
+                "section": section,
+                "token_count": estimate_tokens(text),
+                "chunk_hash": digest
+            })
+
+    return chunks
+
+
+def chunk_segments(
+    segments: Sequence[Segment],
+    chunk_size: int = 800,
+    overlap: int = 120,
+    source_type: Optional[str] = None
+) -> List[dict]:
+
+    if chunk_size <= 0:
+        raise ValueError(
+            "chunk_size must be positive"
+        )
+
+    if not 0 <= overlap < chunk_size:
+        raise ValueError(
+            "Invalid overlap"
+        )
+
+    if source_type == "pdf":
+
+        return chunk_pdf_pages(
+            segments,
+            chunk_size
+        )
+
+    return _chunk_by_structure(
+        segments,
+        chunk_size,
+        overlap
+    )

@@ -1,0 +1,27 @@
+[
+  {
+    "case_id": "DEMO_001",
+    "candidate_model": "demo-model",
+    "task": "notes_generation",
+    "split": "development",
+    "correctness": 5,
+    "faithfulness": 5,
+    "completeness": 2,
+    "relevance": 5,
+    "instruction_adherence": 3,
+    "task_specific_quality": 2,
+    "hallucinations": [],
+    "missing_information": [
+      "Shuffle groups by key"
+    ],
+    "reasoning": "The output is factually correct and faithful to the source, but it fails the completeness requirement by omitting the 'Shuffle' step, which was explicitly listed in the source material and the expected outcome.",
+    "overall_score": 3.9,
+    "overall_percentage": 78.0,
+    "judge_model": "google/gemma-4-31b-it",
+    "prompt_tokens": 253,
+    "completion_tokens": 110,
+    "estimated_cost_usd": 0.0,
+    "latency_seconds": 5.629217100000005,
+    "status": "success"
+  }
+]

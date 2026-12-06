@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import List, Optional
 
 import streamlit as st
-
+import monitoring.mlflow_config
 from orchestration.orchestrator import Orchestrator
 from orchestration.schemas import NotesOutput, SourceReference
 
@@ -62,16 +62,32 @@ def login_page() -> None:
 
 def sidebar_user() -> None:
     user = current_user()
+
     if not user:
         return
+
     with st.sidebar:
-        st.markdown(f"**👤 {user['display_name']}**  \n`{user['username']}`")
+        st.markdown(f"**👤 {user['display_name']}**")
+        st.caption(f"@{user['username']}")
+
         mode = get_orchestrator().settings.resolved_llm_provider()
+
         if mode == "offline":
-            st.caption("🟡 Offline demo mode – extractive agents, no API key needed.")
+            st.caption("🟡 Offline demo mode")
         else:
-            st.caption(f"🟢 LLM mode – {get_orchestrator().settings.generation_model}")
-        if st.button("Sign out", use_container_width=True):
+            st.caption(
+                f"🟢 LLM mode – "
+                f"{get_orchestrator().settings.generation_model}"
+            )
+
+        st.divider()
+
+        if st.button(
+            "🚪 Log out",
+            key="edusync_logout",
+            use_container_width=True,
+            type="primary"
+        ):
             st.session_state.clear()
             st.rerun()
 

@@ -42,3 +42,10 @@ transformers>=4.45,<5
 torch>=2.2
 python-dotenv>=1,<2
 pydantic>=2.6,<3
+
+mlflow
+
+# Operational monitoring
+prometheus-client>=0.20,<1.0
+
+sentence-transformers>=3.0,<6.0

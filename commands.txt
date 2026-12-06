@@ -35,3 +35,54 @@ Get-NetTCPConnection -LocalPort 8501 -ErrorAction SilentlyContinue | Select-Obje
 4. RUN TESTS (OPTIONAL)
 -----------------------
 .\.venv\Scripts\python.exe -m pytest -q
+
+
+ml flow
+mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db
+
+
+recreate grafana
+docker compose -f docker-compose.monitoring.yml up -d --no-deps --force-recreate grafana
+
+restart requirements 
+
+Python code	docker compose up -d --build edusync
+Agent prompts	docker compose up -d --build edusync
+LLM model in .env	docker compose up -d --force-recreate edusync
+API key in .env	docker compose up -d --force-recreate edusync
+Model pricing or budget in .env	docker compose up -d --force-recreate edusync
+Gmail SMTP credentials	docker compose up -d --force-recreate grafana
+requirements.txt	docker compose up -d --build
+Dockerfile	docker compose up -d --build
+prometheus.yml	docker compose restart prometheus
+docker-compose.yml	docker compose up -d
+Grafana dashboard or alert rules through UI	No restart required
+
+
+docker compose up -d --build --force-recreate
+
+
+Code changes
+docker compose up -d --build edusync
+
+Application .env changes
+docker compose up -d --force-recreate edusync
+
+Email configuration changes
+docker compose up -d --force-recreate grafana
+
+Multiple changes across services
+docker compose up -d --build --force-recreate
+
+View live logs
+docker compose logs -f edusync
+
+Stop everything
+docker compose down
+
+
+docker compose up -d --build edusync
+
+
+validate the docker
+docker compose config --quiet

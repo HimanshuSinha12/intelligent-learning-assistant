@@ -6,12 +6,20 @@ from __future__ import annotations
 
 import pandas as pd
 import streamlit as st
-
+from monitoring.prometheus_metrics import (
+    start_metrics_server
+)
 from memory.progress_service import ProgressService
 from ui import common
 
 st.set_page_config(page_title="Intelligent Learning Assistant", page_icon="🎓", layout="wide")
 
+@st.cache_resource
+def initialize_metrics():
+    return start_metrics_server()
+
+
+initialize_metrics()
 
 def dashboard() -> None:
     orch = common.get_orchestrator()

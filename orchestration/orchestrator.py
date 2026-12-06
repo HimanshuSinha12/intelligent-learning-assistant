@@ -13,7 +13,8 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
-
+import mlflow
+from evaluation.online_judge import submit_online_judge
 from agents.evaluation_agent import EvaluationAgent
 from agents.learning_plan_agent import LearningPlanAgent
 from agents.notes_agent import NotesAgent
@@ -103,6 +104,7 @@ class Orchestrator:
         self.plan_agent = LearningPlanAgent(self.repo, self.settings, gen)
 
     # ================================================================ ingestion
+    @mlflow.trace(name="material_ingestion", span_type="CHAIN")
     def ingest(self, user_id: int, prepared: PreparedDocument, state: Optional[WorkflowState] = None) -> IngestResult:
         state = state or WorkflowState(self.repo, user_id)
         existing = self.repo.find_content_by_hash(user_id, prepared.content_hash)
@@ -127,7 +129,7 @@ class Orchestrator:
             user_id, doc.source_type, doc.title, prepared.content_hash, doc.full_text, url=doc.url,
             upload_name=doc.upload_name, page_count=doc.page_count, metadata=doc.metadata,
         )
-        chunks = chunk_segments(doc.segments, self.settings.chunk_size_tokens, self.settings.chunk_overlap_tokens)
+        chunks = chunks = chunk_segments(doc.segments, self.settings.chunk_size_tokens, self.settings.chunk_overlap_tokens, source_type=doc.source_type)
         self.repo.add_chunks(content_id, chunks)
         state.advance(Stage.INGESTED, f"stored {doc.source_type} '{doc.title}' as #{content_id} ({len(chunks)} chunks)")
         try:
@@ -139,6 +141,7 @@ class Orchestrator:
         return IngestResult(content_id, False, len(chunks), prepared.warnings)
 
     # ================================================================ retrieval
+    @mlflow.trace(name="evidence_retrieval", span_type="CHAIN")
     def _evidence(self, user_id: int, content_id: int, topic: str, top_k: int, task_id: str,
                   purpose: str) -> List[RetrievedChunk]:
         """Topic → semantic search (tool call); no topic → whole document within the context budget."""
@@ -167,6 +170,8 @@ class Orchestrator:
         self.repo.log_run(task_id=task_id, kind="agent", agent_name=agent.name, user_id=user_id, status="cache_hit",
                           cache_hit=1, reason="served from generation cache", model=agent.model_label)
 
+    
+    @mlflow.trace(name="notes_workflow", span_type="CHAIN")
     # ==================================================================== notes
     def generate_notes(self, user_id: int, content_id: int, topic: str = "", depth: str = "standard",
                        beginner_friendly: bool = True, force: bool = False,
@@ -188,6 +193,22 @@ class Orchestrator:
                 note_id = self.repo.save_notes(user_id, content_id, label, depth, key, notes.model_dump(),
                                                agent.model_label, agent.prompt_version)
             state.advance(Stage.NOTES_READY, "notes served from cache")
+
+            submit_online_judge(
+                        settings=self.settings,
+                        task="notes_generation",
+                        task_id=state.task_id,
+                        output_id=note_id,
+                        model=model,
+                        request={
+                            "topic": label,
+                            "depth": depth,
+                            "beginner_friendly": beginner_friendly,
+                        },
+                        chunks=chunks,
+                        output=notes,
+                    )
+            
             return NotesResult(int(note_id), notes, True, chunks)
 
         notes = agent.run(NotesInput(content_id=content_id, topic=label, depth=depth,  # type: ignore[arg-type]
@@ -199,9 +220,11 @@ class Orchestrator:
         note_id = self.repo.save_notes(user_id, content_id, label, depth, key, notes.model_dump(), model,
                                        agent.prompt_version)
         state.advance(Stage.NOTES_READY, f"notes generated from {len(chunks)} chunks ({notes.evidence_status})")
+        
         return NotesResult(note_id, notes, False, chunks)
 
     # ===================================================================== quiz
+    @mlflow.trace(name="quiz_workflow", span_type="CHAIN")
     def generate_quiz(self, user_id: int, content_id: int, topic: str = "", difficulty: str = "medium",
                       question_count: int = 5, question_types: Optional[List[str]] = None, force: bool = False,
                       state: Optional[WorkflowState] = None) -> QuizResult:
@@ -227,6 +250,22 @@ class Orchestrator:
                 self.repo.save_quiz(user_id, content_id, quiz, label, difficulty, key, agent.model_label,
                                     agent.prompt_version)
             state.advance(Stage.QUIZ_READY, "quiz served from cache")
+
+            submit_online_judge(
+                settings=self.settings,
+                task="question_generation",
+                task_id=state.task_id,
+                output_id=quiz.quiz_id,
+                model=model,
+                request={
+                    "topic": label,
+                    "difficulty": difficulty,
+                    "question_count": question_count,
+                    "question_types": types,
+                },
+                chunks=chunks,
+                output=quiz,
+            )
             return QuizResult(quiz.quiz_id, quiz, True)
 
         chunks = self._evidence(user_id, content_id, topic, max(self.settings.top_k, question_count),
@@ -245,6 +284,7 @@ class Orchestrator:
         return QuizResult(quiz.quiz_id, quiz, False)
 
     # =============================================================== evaluation
+    @mlflow.trace(name="quiz_submission", span_type="CHAIN")
     def submit_quiz(self, user_id: int, quiz_id: str, answers: Dict[str, str],
                     state: Optional[WorkflowState] = None) -> SubmitResult:
         state = state or WorkflowState(self.repo, user_id, stage=Stage.QUIZ_READY)
@@ -268,6 +308,7 @@ class Orchestrator:
                             sum(e.max_score for e in evaluations))
 
     # ============================================================ learning plan
+    @mlflow.trace(name="learning_plan_workflow", span_type="CHAIN")
     def generate_learning_plan(self, user_id: int, available_minutes_per_day: Optional[int] = None,
                                state: Optional[WorkflowState] = None) -> LearningPlanOutput:
         state = state or WorkflowState(self.repo, user_id, stage=Stage.MEMORY_UPDATED)
@@ -283,6 +324,7 @@ class Orchestrator:
         return plan
 
     # ================================================================ end to end
+    @mlflow.trace(name="full_workflow", span_type="CHAIN")
     def run_full_workflow(self, user_id: int, prepared: PreparedDocument, topic: str = "",
                           answer_fn: Optional[Callable[[QuizOutput], Dict[str, str]]] = None,
                           question_count: int = 5) -> dict:

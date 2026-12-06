@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Optional, Protocol
-
+import mlflow
 from config import Settings
-
+from monitoring.prometheus_metrics import monitor_llm
 
 class ProviderError(Exception):
     """A failed model call. `category` is one of: timeout, rate_limit, api, auth, budget."""
@@ -60,6 +60,11 @@ class OpenAIProvider:
             timeout=settings.llm_timeout_seconds, max_retries=0,
         )
 
+    @mlflow.trace(
+    name="llm_api_request",
+    span_type="LLM"
+    )
+    @monitor_llm
     def complete_json(self, system: str, user: str, max_tokens: int) -> LLMResult:
         oa = self._openai
         kwargs = dict(
@@ -94,6 +99,18 @@ class OpenAIProvider:
         prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0
         completion_tokens = getattr(usage, "completion_tokens", 0) or 0
         cost = (prompt_tokens * self.settings.input_cost_per_1m + completion_tokens * self.settings.output_cost_per_1m) / 1e6
+        # MLflow tracing - NEW
+        span = mlflow.get_current_active_span()
+        
+        if span is not None:
+            span.set_attributes({
+        "llm.model": self.model,
+        "llm.prompt_tokens": prompt_tokens,
+        "llm.completion_tokens": completion_tokens,
+        "llm.total_tokens": prompt_tokens + completion_tokens,
+        "llm.estimated_cost_usd": cost
+        })
+        
         return LLMResult(response.choices[0].message.content or "", prompt_tokens, completion_tokens, cost, self.model)
 
 

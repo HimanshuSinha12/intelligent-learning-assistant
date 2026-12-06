@@ -102,8 +102,11 @@ class Settings:
         return self.embedding_provider
 
     def active_embedding_model(self) -> str:
-        if self.resolved_embedding_provider() == "openai":
+        provider = self.resolved_embedding_provider()
+        
+        if provider in ("openai", "sentence_transformers"):
             return self.embedding_model
+        
         return f"local-hashing-{self.local_embedding_dim}"
 
     def safe_summary(self) -> dict:
@@ -133,3 +136,34 @@ def get_settings(**overrides: Optional[object]) -> Settings:
         if value is not None:
             setattr(settings, key, value)
     return settings
+
+
+# --- Independent LLM Judge ---
+
+judge_model: str = field(
+    default_factory=lambda: _get("JUDGE_MODEL", "")
+)
+
+judge_temperature: float = field(
+    default_factory=lambda: float(
+        _get("JUDGE_TEMPERATURE", "0")
+    )
+)
+
+judge_max_tokens: int = field(
+    default_factory=lambda: int(
+        _get("JUDGE_MAX_TOKENS", "2000")
+    )
+)
+
+judge_input_cost_per_1m: float = field(
+    default_factory=lambda: float(
+        _get("JUDGE_INPUT_COST_PER_1M", "0")
+    )
+)
+
+judge_output_cost_per_1m: float = field(
+    default_factory=lambda: float(
+        _get("JUDGE_OUTPUT_COST_PER_1M", "0")
+    )
+)
